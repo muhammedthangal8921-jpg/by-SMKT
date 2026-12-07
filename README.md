@@ -24,6 +24,10 @@ A responsive competition website for **Thalameez Sayyid Marhoom Ramanthali — M
 
 The schema creates the score, visitor analytics, and gallery tables and the public `gallery` storage bucket. Row-level security allows visitors to read scores and gallery items, while only the approved admin can change scores or manage gallery media.
 
+## Admin password recovery
+
+The Admin page can request a password-recovery code by email, verify the code, and set a new password. In the Supabase dashboard, make sure the **Reset Password** email template includes the OTP placeholder `{{ .Token }}` so the code is visible in the email. The page does not reveal administrator email addresses; find the admin account email under **Authentication → Users** in the Supabase project dashboard.
+
 ## Publish with GitHub Pages
 
 1. Create a **public** GitHub repository named `by-SMKT` under the `TSMR` account.

@@ -397,6 +397,8 @@
       const loginForm =
         $('#loginForm');
 
+      let passwordRecoveryInProgress = false;
+
 
       if (loginForm) {
 
@@ -508,6 +510,278 @@
           }
         );
 
+      }
+
+      const passwordRecovery =
+        $('#passwordRecovery');
+
+      const showPasswordReset =
+        $('#showPasswordReset');
+
+      const showAdminEmailHelp =
+        $('#showAdminEmailHelp');
+
+      const adminEmailHelp =
+        $('#adminEmailHelp');
+
+      if (showPasswordReset) {
+        showPasswordReset.addEventListener('click', () => {
+          const adminEmail =
+            $('#adminEmail')?.value.trim();
+
+          if (adminEmail) {
+            $('#passwordResetEmail').value = adminEmail;
+          }
+
+          if (passwordRecovery) {
+            passwordRecovery.hidden = false;
+          }
+
+          if (adminEmailHelp) {
+            adminEmailHelp.hidden = true;
+          }
+
+          clearStatus($('#passwordResetRequestStatus'));
+          clearStatus($('#passwordResetVerifyStatus'));
+          $('#passwordResetEmail')?.focus();
+        });
+      }
+
+      if (showAdminEmailHelp && adminEmailHelp) {
+        showAdminEmailHelp.addEventListener('click', () => {
+          adminEmailHelp.hidden = !adminEmailHelp.hidden;
+        });
+      }
+
+      const passwordResetRequestForm =
+        $('#passwordResetRequestForm');
+
+      if (passwordResetRequestForm) {
+        passwordResetRequestForm.addEventListener('submit', async event => {
+          event.preventDefault();
+
+          const submitButton =
+            passwordResetRequestForm.querySelector('button[type="submit"]');
+
+          const email =
+            $('#passwordResetEmail')?.value.trim().toLowerCase();
+
+          if (submitButton) {
+            submitButton.disabled = true;
+          }
+
+          clearStatus($('#passwordResetRequestStatus'));
+
+          try {
+            if (!email) {
+              status(
+                $('#passwordResetRequestStatus'),
+                'Enter the email address for your admin account.',
+                'error'
+              );
+              return;
+            }
+
+            status(
+              $('#passwordResetRequestStatus'),
+              'Requesting a recovery code...'
+            );
+
+            const { error } =
+              await client.auth.resetPasswordForEmail(email);
+
+            if (error) {
+              throw error;
+            }
+
+            $('#passwordResetEmail').readOnly = true;
+            $('#passwordResetVerifyForm').hidden = false;
+            $('#passwordResetToken')?.focus();
+
+            status(
+              $('#passwordResetRequestStatus'),
+              'If an account is registered with that address, a recovery code has been sent. Check your inbox and spam folder.'
+            );
+          } catch (error) {
+            console.error('Password recovery request failed:', error);
+            status(
+              $('#passwordResetRequestStatus'),
+              error.message || 'Could not request a recovery code. Please try again.',
+              'error'
+            );
+          } finally {
+            if (submitButton) {
+              submitButton.disabled = false;
+            }
+          }
+        });
+      }
+
+      const passwordResetVerifyForm =
+        $('#passwordResetVerifyForm');
+
+      if (passwordResetVerifyForm) {
+        passwordResetVerifyForm.addEventListener('submit', async event => {
+          event.preventDefault();
+
+          const submitButton =
+            passwordResetVerifyForm.querySelector('button[type="submit"]');
+
+          const email =
+            $('#passwordResetEmail')?.value.trim().toLowerCase();
+
+          const token =
+            $('#passwordResetToken')?.value.trim();
+
+          const newPassword =
+            $('#passwordResetNewPassword')?.value;
+
+          const confirmPassword =
+            $('#passwordResetConfirmPassword')?.value;
+
+          if (submitButton) {
+            submitButton.disabled = true;
+          }
+
+          clearStatus($('#passwordResetVerifyStatus'));
+
+          let recoverySessionCreated = false;
+          let passwordUpdated = false;
+
+          passwordRecoveryInProgress = true;
+
+          try {
+            if (!email || !token || !newPassword || !confirmPassword) {
+              status(
+                $('#passwordResetVerifyStatus'),
+                'Enter the recovery code and both password fields.',
+                'error'
+              );
+              return;
+            }
+
+            if (newPassword.length < 8) {
+              status(
+                $('#passwordResetVerifyStatus'),
+                'Choose a password with at least 8 characters.',
+                'error'
+              );
+              return;
+            }
+
+            if (newPassword !== confirmPassword) {
+              status(
+                $('#passwordResetVerifyStatus'),
+                'The new passwords do not match.',
+                'error'
+              );
+              return;
+            }
+
+            status(
+              $('#passwordResetVerifyStatus'),
+              'Verifying code and updating password...'
+            );
+
+            const { error: verifyError } =
+              await client.auth.verifyOtp({
+                email,
+                token,
+                type: 'recovery'
+              });
+
+            if (verifyError) {
+              throw verifyError;
+            }
+
+            recoverySessionCreated = true;
+
+            const { error: updateError } =
+              await client.auth.updateUser({
+                password: newPassword
+              });
+
+            if (updateError) {
+              throw updateError;
+            }
+
+            passwordUpdated = true;
+            $('#passwordResetVerifyForm').reset();
+            $('#passwordResetRequestForm').reset();
+            $('#passwordResetEmail').readOnly = false;
+            $('#passwordResetVerifyForm').hidden = true;
+            if (passwordRecovery) {
+              passwordRecovery.hidden = true;
+            }
+
+            status(
+              $('#loginStatus'),
+              'Password updated. Signing you in...'
+            );
+          } catch (error) {
+            console.error('Password reset failed:', error);
+
+            if (recoverySessionCreated) {
+              const { error: signOutError } =
+                await client.auth.signOut();
+
+              if (signOutError) {
+                console.error(
+                  'Could not clear the incomplete password recovery session:',
+                  signOutError
+                );
+              }
+            }
+
+            status(
+              $('#passwordResetVerifyStatus'),
+              error.message || 'Could not reset the password. Request a new code and try again.',
+              'error'
+            );
+          } finally {
+            passwordRecoveryInProgress = false;
+
+            if (submitButton) {
+              submitButton.disabled = false;
+            }
+          }
+
+          if (passwordUpdated) {
+            await showSession();
+          }
+        });
+      }
+
+      const requestAnotherPasswordReset =
+        $('#requestAnotherPasswordReset');
+
+      if (requestAnotherPasswordReset) {
+        requestAnotherPasswordReset.addEventListener('click', () => {
+          $('#passwordResetVerifyForm').reset();
+          $('#passwordResetVerifyForm').hidden = true;
+          $('#passwordResetEmail').readOnly = false;
+          clearStatus($('#passwordResetVerifyStatus'));
+          clearStatus($('#passwordResetRequestStatus'));
+          $('#passwordResetEmail')?.focus();
+        });
+      }
+
+      const cancelPasswordReset =
+        $('#cancelPasswordReset');
+
+      if (cancelPasswordReset) {
+        cancelPasswordReset.addEventListener('click', () => {
+          if (passwordRecovery) {
+            passwordRecovery.hidden = true;
+          }
+
+          $('#passwordResetRequestForm').reset();
+          $('#passwordResetVerifyForm').reset();
+          $('#passwordResetEmail').readOnly = false;
+          $('#passwordResetVerifyForm').hidden = true;
+          clearStatus($('#passwordResetRequestStatus'));
+          clearStatus($('#passwordResetVerifyStatus'));
+        });
       }
 
 
@@ -1986,6 +2260,10 @@
       ===================================== */
 
       client.auth.onAuthStateChange(() => {
+        if (passwordRecoveryInProgress) {
+          return;
+        }
+
         setTimeout(showSession, 0);
       });
 

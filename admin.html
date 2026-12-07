@@ -131,6 +131,25 @@
             Login
           </button>
 
+          <div
+            style="display:flex; gap:12px; flex-wrap:wrap;"
+          >
+            <button
+              id="showPasswordReset"
+              class="btn btn-secondary"
+              type="button"
+            >
+              Forgot password?
+            </button>
+
+            <button
+              id="showAdminEmailHelp"
+              class="btn btn-secondary"
+              type="button"
+            >
+              Forgot admin email?
+            </button>
+          </div>
 
           <div
             id="loginStatus"
@@ -138,6 +157,140 @@
           ></div>
 
         </form>
+
+        <div
+          id="adminEmailHelp"
+          class="empty"
+          hidden
+          style="margin-top:16px; text-align:left;"
+        >
+          <p>
+            This page cannot reveal administrator email addresses.
+            If you own the Supabase project, open
+            <strong>Authentication → Users</strong> in its dashboard
+            to find the admin account email. You can also search the
+            mailboxes you control for Supabase authentication messages.
+          </p>
+          <p>
+            Once you know the address, use “Forgot password?” to request
+            a recovery code.
+          </p>
+        </div>
+
+        <section
+          id="passwordRecovery"
+          hidden
+          style="margin-top:24px; padding-top:24px; border-top:1px solid rgba(255,255,255,.11);"
+        >
+          <h3>Reset admin password</h3>
+          <p>
+            Request a recovery code at the email address linked to your
+            Supabase account.
+          </p>
+
+          <form
+            id="passwordResetRequestForm"
+            class="form-grid"
+          >
+            <label>
+              Admin Email
+              <input
+                id="passwordResetEmail"
+                type="email"
+                required
+                autocomplete="email"
+                placeholder="Your admin email"
+              >
+            </label>
+
+            <button
+              class="btn btn-primary"
+              type="submit"
+            >
+              Send recovery code
+            </button>
+
+            <div
+              id="passwordResetRequestStatus"
+              class="status"
+              role="status"
+              aria-live="polite"
+            ></div>
+          </form>
+
+          <form
+            id="passwordResetVerifyForm"
+            class="form-grid"
+            hidden
+          >
+            <label>
+              Recovery code
+              <input
+                id="passwordResetToken"
+                type="text"
+                required
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                placeholder="Code from your email"
+              >
+            </label>
+
+            <label>
+              New password
+              <input
+                id="passwordResetNewPassword"
+                type="password"
+                required
+                minlength="8"
+                autocomplete="new-password"
+                placeholder="At least 8 characters"
+              >
+            </label>
+
+            <label>
+              Confirm new password
+              <input
+                id="passwordResetConfirmPassword"
+                type="password"
+                required
+                minlength="8"
+                autocomplete="new-password"
+                placeholder="Enter the new password again"
+              >
+            </label>
+
+            <button
+              class="btn btn-primary"
+              type="submit"
+            >
+              Verify code and update password
+            </button>
+
+            <button
+              id="requestAnotherPasswordReset"
+              class="btn btn-secondary"
+              type="button"
+            >
+              Use another email
+            </button>
+
+            <div
+              id="passwordResetVerifyStatus"
+              class="status"
+              role="status"
+              aria-live="polite"
+            ></div>
+          </form>
+
+          <button
+            id="cancelPasswordReset"
+            class="btn btn-secondary"
+            type="button"
+            style="margin-top:12px;"
+          >
+            Back to login
+          </button>
+        </section>
 
       </div>
 
